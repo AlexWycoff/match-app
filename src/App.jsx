@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
 import './App.css'
 
 // Profile data for each section
@@ -14,13 +15,13 @@ const racketProfiles = [
   { id: 6, name: 'Chris Kim', major: 'Computer Science', year: 2030, bio: 'Just got into pickleball and I am hooked. Also like photography.' },
 ]
 
-function NavBar({ likedCount }) {
+function NavBar() {
   return (
     <nav className="navbar">
       <div className="nav-links">
-        <a href="#">Home</a>
+        <Link to="/">Home</Link>
         <a href="#">About</a>
-        <a href="#">Browse</a>
+        <Link to="/browse">Browse</Link>
       </div>
       <button className="profile-btn">Profile</button>
     </nav>
@@ -69,6 +70,37 @@ function ProfileSection({ title, profiles, likedIds, onToggleLike, showFilterIco
   )
 }
 
+// The original similarity page
+function HomePage({ likedIds, onToggleLike }) {
+  return (
+    <main className="content">
+      <ProfileSection
+        title="Similarity: studying computer science:"
+        profiles={csProfiles}
+        likedIds={likedIds}
+        onToggleLike={onToggleLike}
+        showFilterIcon={true}
+      />
+      <ProfileSection
+        title="Similarity: playing racket sports:"
+        profiles={racketProfiles}
+        likedIds={likedIds}
+        onToggleLike={onToggleLike}
+        showFilterIcon={false}
+      />
+    </main>
+  )
+}
+
+// New page: will show every user from the users API
+function BrowsePage() {
+  return (
+    <main className="content">
+      <h2 className="section-title">Browse all users</h2>
+    </main>
+  )
+}
+
 function Footer() {
   return (
     <footer className="footer">
@@ -96,26 +128,19 @@ function App() {
   }
 
   return (
-    <div className="page">
-      <NavBar/>
-      <main className="content">
-        <ProfileSection
-          title="Similarity: studying computer science:"
-          profiles={csProfiles}
-          likedIds={likedIds}
-          onToggleLike={toggleLike}
-          showFilterIcon={true}
-        />
-        <ProfileSection
-          title="Similarity: playing racket sports:"
-          profiles={racketProfiles}
-          likedIds={likedIds}
-          onToggleLike={toggleLike}
-          showFilterIcon={false}
-        />
-      </main>
-      <Footer/>
-    </div>
+    <BrowserRouter>
+      <div className="page">
+        <NavBar />
+        <Routes>
+          <Route
+            path="/"
+            element={<HomePage likedIds={likedIds} onToggleLike={toggleLike} />}
+          />
+          <Route path="/browse" element={<BrowsePage />} />
+        </Routes>
+        <Footer />
+      </div>
+    </BrowserRouter>
   )
 }
 
