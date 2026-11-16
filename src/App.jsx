@@ -1,121 +1,121 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
+import { useState, useEffect } from 'react'
 import './App.css'
 
+// Profile data for each section
+const csProfiles = [
+  { id: 1, name: 'Maya Chen', major: 'Computer Science', year: 2030, bio: 'I love building little web apps and hackathons. Outside of class I bake bread and play piano.' },
+  { id: 2, name: 'Jordan Lee', major: 'Computer Science', year: 2030, bio: 'Interested in AI and robotics. I spend weekends hiking and trying new coffee shops.' },
+  { id: 3, name: 'Sam Patel', major: 'Computer Science', year: 2030, bio: 'Game dev nerd and board game collector. Always down for a study group!' },
+]
+
+const racketProfiles = [
+  { id: 4, name: 'Alex Rivera', major: 'Computer Science', year: 2030, bio: 'Tennis player for 8 years. Looking for someone to hit with on weekends.' },
+  { id: 5, name: 'Priya Shah', major: 'Computer Science', year: 2030, bio: 'Badminton club member. I also enjoy cooking and watching movies.' },
+  { id: 6, name: 'Chris Kim', major: 'Computer Science', year: 2030, bio: 'Just got into pickleball and I am hooked. Also like photography.' },
+]
+
+function NavBar({ likedCount }) {
+  return (
+    <nav className="navbar">
+      <div className="nav-links">
+        <a href="#">Home</a>
+        <a href="#">About</a>
+        <a href="#">Browse</a>
+      </div>
+      <button className="profile-btn">Profile</button>
+    </nav>
+  )
+}
+
+function ProfileCard({ profile, isLiked, onClick }) {
+  return (
+    <div className={isLiked ? 'card liked' : 'card'} onClick={onClick}>
+      <div className="card-left">
+        <div className="avatar">
+          <div className="avatar-head"></div>
+          <div className="avatar-body"></div>
+        </div>
+        <p className="card-name">{profile.name}</p>
+      </div>
+      <div className="card-right">
+        <p className="card-bio">{profile.bio}</p>
+        <p className="card-info">
+          {profile.major} • CO {profile.year}
+        </p>
+      </div>
+      {isLiked && <span className="heart">♥</span>}
+    </div>
+  )
+}
+
+function ProfileSection({ title, profiles, likedIds, onToggleLike, showFilterIcon }) {
+  return (
+    <section className="profile-section">
+      <h2 className="section-title">
+        {showFilterIcon && <span className="filter-icon">⏷</span>}
+        {title}
+      </h2>
+      <div className="card-row">
+        {profiles.map((profile) => (
+          <ProfileCard
+            key={profile.id}
+            profile={profile}
+            isLiked={likedIds.includes(profile.id)}
+            onClick={() => onToggleLike(profile.id)}
+          />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function Footer() {
+  return (
+    <footer className="footer">
+      <a href="#">Terms of Service</a>
+      <a href="#">Privacy Policy</a>
+      <a href="#">Contact Us</a>
+    </footer>
+  )
+}
+
 function App() {
-  const [count, setCount] = useState(0)
+  const [likedIds, setLikedIds] = useState([])
+
+  // Log the liked list every time it changes
+  useEffect(() => {
+    console.log('Liked profiles:', likedIds)
+  }, [likedIds])
+
+  function toggleLike(id) {
+    if (likedIds.includes(id)) {
+      setLikedIds(likedIds.filter((likedId) => likedId !== id))
+    } else {
+      setLikedIds([...likedIds, id])
+    }
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+    <div className="page">
+      <NavBar/>
+      <main className="content">
+        <ProfileSection
+          title="Similarity: studying computer science:"
+          profiles={csProfiles}
+          likedIds={likedIds}
+          onToggleLike={toggleLike}
+          showFilterIcon={true}
+        />
+        <ProfileSection
+          title="Similarity: playing racket sports:"
+          profiles={racketProfiles}
+          likedIds={likedIds}
+          onToggleLike={toggleLike}
+          showFilterIcon={false}
+        />
+      </main>
+      <Footer/>
+    </div>
   )
 }
 
