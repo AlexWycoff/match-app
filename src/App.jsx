@@ -15,6 +15,21 @@ const racketProfiles = [
   { id: 6, name: 'Chris Kim', major: 'Computer Science', year: 2030, bio: 'Just got into pickleball and I am hooked. Also like photography.' },
 ]
 
+// The users API (getAllUsers)
+const API_URL = 'https://disc-assignment-5-users-api-iyct.onrender.com/api/users'
+
+// Turn a user from the API into the same shape as our profiles above
+function toProfile(user) {
+  return {
+    id: user.id,
+    name: user.firstName + ' ' + user.lastName,
+    major: user.major,
+    year: user.graduationYear,
+    bio: user.bio,
+    picture: user.profilePicture,
+  }
+}
+
 function NavBar() {
   return (
     <nav className="navbar">
@@ -92,11 +107,43 @@ function HomePage({ likedIds, onToggleLike }) {
   )
 }
 
-// New page: will show every user from the users API
+// New page: shows every user from the users API
 function BrowsePage() {
+  const [users, setUsers] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  // The empty [] means this only runs once, when the page first loads
+  useEffect(() => {
+    fetch(API_URL)
+      .then((res) => {
+        if (!res.ok) {
+          throw new Error('Server error ' + res.status)
+        }
+        return res.json()
+      })
+      .then((data) => setUsers(data))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false))
+  }, [])
+
   return (
     <main className="content">
       <h2 className="section-title">Browse all users</h2>
+
+      {loading && (
+        <p className="status-message">
+          Loading users… (the server may take a minute to wake up)
+        </p>
+      )}
+
+      {error && <p className="status-message">Could not load users: {error}</p>}
+
+      <div className="card-row">
+        {users.map((user) => (
+          <ProfileCard key={user.id} profile={toProfile(user)} />
+        ))}
+      </div>
     </main>
   )
 }
