@@ -16,17 +16,18 @@ const racketProfiles = [
 ]
 
 // The users API (getAllUsers)
-const API_URL = 'https://disc-assignment-5-users-api-iyct.onrender.com/api/users'
+// Our own users API (see the users-api repo). The base URL comes from .env
+const API_URL = import.meta.env.VITE_API_URL + '/users'
 
-// Turn a user from the API into the same shape as our profiles above
+// Turn a user from the database into the same shape as our profiles above
 function toProfile(user) {
   return {
     id: user.id,
-    name: user.firstName + ' ' + user.lastName,
+    name: user.first_name + ' ' + user.last_name,
     major: user.major,
-    year: user.graduationYear,
+    year: user.graduation_year,
     bio: user.bio,
-    picture: user.profilePicture,
+    picture: user.profile_picture_url,
   }
 }
 
