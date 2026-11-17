@@ -47,10 +47,15 @@ function ProfileCard({ profile, isLiked, onClick }) {
   return (
     <div className={isLiked ? 'card liked' : 'card'} onClick={onClick}>
       <div className="card-left">
-        <div className="avatar">
-          <div className="avatar-head"></div>
-          <div className="avatar-body"></div>
-        </div>
+        {/* Show the user's photo if they have one, otherwise the gray avatar */}
+        {profile.picture ? (
+          <img className="card-photo" src={profile.picture} alt={profile.name} />
+        ) : (
+          <div className="avatar">
+            <div className="avatar-head"></div>
+            <div className="avatar-body"></div>
+          </div>
+        )}
         <p className="card-name">{profile.name}</p>
       </div>
       <div className="card-right">

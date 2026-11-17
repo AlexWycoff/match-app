@@ -63,6 +63,13 @@ a:hover {
   margin: 0 0 40px;
 }
 
+/* Loading and error text on the Browse page */
+.status-message {
+  color: #555;
+  font-style: italic;
+  padding-left: 50px;
+}
+
 .filter-icon {
   margin-right: 12px;
 }
@@ -112,6 +119,23 @@ a:hover {
 .card-left {
   align-items: center;
   width: 100px;
+}
+
+/* Cut long bios off after 6 lines so cards stay the same size */
+.card-bio {
+  display: -webkit-box;
+  -webkit-line-clamp: 6;
+  line-clamp: 6;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* A user's real photo, cropped to a circle */
+.card-photo {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  object-fit: cover;
 }
 
 /* Avatar: a circle head on top of rounded shoulders */
