@@ -1,6 +1,13 @@
 import { useState, useEffect } from 'react'
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom'
+import { createClient } from '@supabase/supabase-js'
 import './App.css'
+
+// Supabase client for logging in. The publishable key is safe to be public.
+const supabase = createClient(
+  import.meta.env.VITE_SUPABASE_URL,
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+)
 
 // Profile data for each section
 const csProfiles = [
@@ -15,23 +22,24 @@ const racketProfiles = [
   { id: 6, name: 'Chris Kim', major: 'Computer Science', year: 2030, bio: 'Just got into pickleball and I am hooked. Also like photography.' },
 ]
 
-// The users API (getAllUsers)
 // Our own users API (see the users-api repo). The base URL comes from .env
 const API_URL = import.meta.env.VITE_API_URL + '/users'
 
-// Turn a user from the database into the same shape as our profiles above
+// Turn a user from the database into the same shape as our profiles above.
+// Bio and picture live in the joined user_profiles table.
+// The ?. means "if there is no profile, just use undefined instead of crashing".
 function toProfile(user) {
   return {
     id: user.id,
     name: user.first_name + ' ' + user.last_name,
     major: user.major,
     year: user.graduation_year,
-    bio: user.bio,
-    picture: user.profile_picture_url,
+    bio: user.user_profiles?.bio,
+    picture: user.user_profiles?.profile_picture_url,
   }
 }
 
-function NavBar() {
+function NavBar({ session }) {
   return (
     <nav className="navbar">
       <div className="nav-links">
@@ -39,7 +47,15 @@ function NavBar() {
         <a href="#">About</a>
         <Link to="/browse">Browse</Link>
       </div>
-      <button className="profile-btn">Profile</button>
+      {session ? (
+        <button className="profile-btn" onClick={() => supabase.auth.signOut()}>
+          Log out
+        </button>
+      ) : (
+        <Link to="/login" className="profile-btn">
+          Log in
+        </Link>
+      )}
     </nav>
   )
 }
@@ -113,15 +129,21 @@ function HomePage({ likedIds, onToggleLike }) {
   )
 }
 
-// New page: shows every user from the users API
-function BrowsePage() {
+// Shows every user with their profile. Only works when logged in.
+function BrowsePage({ session }) {
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
-  // The empty [] means this only runs once, when the page first loads
+  // Runs when the page loads, and again whenever the login session changes
   useEffect(() => {
-    fetch(API_URL)
+    if (!session) {
+      return
+    }
+    fetch(API_URL + '/profiles', {
+      // Send our login token so the API knows we're logged in
+      headers: { Authorization: 'Bearer ' + session.access_token },
+    })
       .then((res) => {
         if (!res.ok) {
           throw new Error('Server error ' + res.status)
@@ -131,17 +153,24 @@ function BrowsePage() {
       .then((data) => setUsers(data))
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
-  }, [])
+  }, [session])
+
+  if (!session) {
+    return (
+      <main className="content">
+        <h2 className="section-title">Browse all users</h2>
+        <p className="status-message">
+          Please <Link to="/login">log in</Link> to browse users.
+        </p>
+      </main>
+    )
+  }
 
   return (
     <main className="content">
       <h2 className="section-title">Browse all users</h2>
 
-      {loading && (
-        <p className="status-message">
-          Loading users… (the server may take a minute to wake up)
-        </p>
-      )}
+      {loading && <p className="status-message">Loading users…</p>}
 
       {error && <p className="status-message">Could not load users: {error}</p>}
 
@@ -150,6 +179,58 @@ function BrowsePage() {
           <ProfileCard key={user.id} profile={toProfile(user)} />
         ))}
       </div>
+    </main>
+  )
+}
+
+// Log in with an email and password (accounts are managed in Supabase)
+function LoginPage({ session }) {
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState(null)
+  const navigate = useNavigate()
+
+  async function handleSubmit(event) {
+    event.preventDefault() // stop the browser from reloading the page
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) {
+      setError(error.message)
+    } else {
+      navigate('/browse')
+    }
+  }
+
+  if (session) {
+    return (
+      <main className="content">
+        <p className="status-message">You are logged in as {session.user.email}.</p>
+      </main>
+    )
+  }
+
+  return (
+    <main className="content">
+      <h2 className="section-title">Log in</h2>
+      <form className="login-form" onSubmit={handleSubmit}>
+        <input
+          type="email"
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <input
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        <button type="submit" className="profile-btn">
+          Log in
+        </button>
+        {error && <p className="status-message">{error}</p>}
+      </form>
     </main>
   )
 }
@@ -166,6 +247,18 @@ function Footer() {
 
 function App() {
   const [likedIds, setLikedIds] = useState([])
+  const [session, setSession] = useState(null) // null = not logged in
+
+  // Check if we're already logged in, then keep listening for log in / log out
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+
+    const { data } = supabase.auth.onAuthStateChange((event, newSession) => {
+      setSession(newSession)
+    })
+    // Stop listening if App is ever removed from the page
+    return () => data.subscription.unsubscribe()
+  }, [])
 
   // Log the liked list every time it changes
   useEffect(() => {
@@ -183,13 +276,14 @@ function App() {
   return (
     <BrowserRouter>
       <div className="page">
-        <NavBar />
+        <NavBar session={session} />
         <Routes>
           <Route
             path="/"
             element={<HomePage likedIds={likedIds} onToggleLike={toggleLike} />}
           />
-          <Route path="/browse" element={<BrowsePage />} />
+          <Route path="/browse" element={<BrowsePage session={session} />} />
+          <Route path="/login" element={<LoginPage session={session} />} />
         </Routes>
         <Footer />
       </div>

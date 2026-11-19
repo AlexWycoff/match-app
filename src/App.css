@@ -70,6 +70,28 @@ a:hover {
   padding-left: 50px;
 }
 
+/* Links inside messages keep the message's size and stay underlined */
+.status-message a {
+  font-size: inherit;
+  text-decoration: underline;
+}
+
+/* Login page */
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 320px;
+  padding-left: 50px;
+}
+
+.login-form input {
+  font-size: 16px;
+  padding: 10px;
+  border: 1px solid #aaa;
+  border-radius: 6px;
+}
+
 .filter-icon {
   margin-right: 12px;
 }
