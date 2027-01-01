@@ -51,6 +51,18 @@ a:hover {
   cursor: pointer;
 }
 
+/* Right side of the navbar: log in / sign up, or email + log out */
+.nav-auth {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.nav-email {
+  font-size: 16px;
+  color: #333;
+}
+
 /* Sections */
 .content {
   padding: 60px 100px;

@@ -1,13 +1,8 @@
-import { useState, useEffect } from 'react'
-import { BrowserRouter, Routes, Route, Link, useNavigate } from 'react-router-dom'
-import { createClient } from '@supabase/supabase-js'
+import { useState, useEffect, useContext } from 'react'
+import { BrowserRouter, Routes, Route, Link, Navigate, useNavigate } from 'react-router-dom'
+import { AuthContext } from './AuthContext.js'
+import { AuthProvider } from './AuthProvider.jsx'
 import './App.css'
-
-// Supabase client for logging in. The publishable key is safe to be public.
-const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
-)
 
 // Profile data for each section
 const csProfiles = [
@@ -39,7 +34,10 @@ function toProfile(user) {
   }
 }
 
-function NavBar({ session }) {
+function NavBar() {
+  // Read the login state straight from the context (no props needed)
+  const { user, isLoggedIn, logout } = useContext(AuthContext)
+
   return (
     <nav className="navbar">
       <div className="nav-links">
@@ -47,17 +45,41 @@ function NavBar({ session }) {
         <a href="#">About</a>
         <Link to="/browse">Browse</Link>
       </div>
-      {session ? (
-        <button className="profile-btn" onClick={() => supabase.auth.signOut()}>
-          Log out
-        </button>
+      {isLoggedIn ? (
+        <div className="nav-auth">
+          <span className="nav-email">{user.email}</span>
+          <button className="profile-btn" onClick={logout}>
+            Log out
+          </button>
+        </div>
       ) : (
-        <Link to="/login" className="profile-btn">
-          Log in
-        </Link>
+        <div className="nav-auth">
+          <Link to="/login">Log in</Link>
+          <Link to="/signup" className="profile-btn">
+            Sign up
+          </Link>
+        </div>
       )}
     </nav>
   )
+}
+
+// Wrap a page in this to require a login. Logged-out visitors are sent to /login.
+function ProtectedRoute({ children }) {
+  const { isLoggedIn, loading } = useContext(AuthContext)
+
+  // Wait until we know whether there's a saved login (e.g. after a page refresh)
+  if (loading) {
+    return (
+      <main className="content">
+        <p className="status-message">Checking login…</p>
+      </main>
+    )
+  }
+  if (!isLoggedIn) {
+    return <Navigate to="/login" replace />
+  }
+  return children
 }
 
 function ProfileCard({ profile, isLiked, onClick }) {
@@ -129,8 +151,9 @@ function HomePage({ likedIds, onToggleLike }) {
   )
 }
 
-// Shows every user with their profile. Only works when logged in.
-function BrowsePage({ session }) {
+// Shows every user with their profile. Protected: only reachable when logged in.
+function BrowsePage() {
+  const { session } = useContext(AuthContext)
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -155,17 +178,6 @@ function BrowsePage({ session }) {
       .finally(() => setLoading(false))
   }, [session])
 
-  if (!session) {
-    return (
-      <main className="content">
-        <h2 className="section-title">Browse all users</h2>
-        <p className="status-message">
-          Please <Link to="/login">log in</Link> to browse users.
-        </p>
-      </main>
-    )
-  }
-
   return (
     <main className="content">
       <h2 className="section-title">Browse all users</h2>
@@ -183,34 +195,36 @@ function BrowsePage({ session }) {
   )
 }
 
-// Log in with an email and password (accounts are managed in Supabase)
-function LoginPage({ session }) {
+// One form for both pages: mode is "login" or "signup"
+function AuthPage({ mode }) {
+  const { user, isLoggedIn, login, signUp } = useContext(AuthContext)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
   const navigate = useNavigate()
+  const isSignUp = mode === 'signup'
 
   async function handleSubmit(event) {
     event.preventDefault() // stop the browser from reloading the page
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) {
-      setError(error.message)
+    const errorMessage = isSignUp ? await signUp(email, password) : await login(email, password)
+    if (errorMessage) {
+      setError(errorMessage)
     } else {
       navigate('/browse')
     }
   }
 
-  if (session) {
+  if (isLoggedIn) {
     return (
       <main className="content">
-        <p className="status-message">You are logged in as {session.user.email}.</p>
+        <p className="status-message">You are logged in as {user.email}.</p>
       </main>
     )
   }
 
   return (
     <main className="content">
-      <h2 className="section-title">Log in</h2>
+      <h2 className="section-title">{isSignUp ? 'Sign up' : 'Log in'}</h2>
       <form className="login-form" onSubmit={handleSubmit}>
         <input
           type="email"
@@ -227,9 +241,16 @@ function LoginPage({ session }) {
           required
         />
         <button type="submit" className="profile-btn">
-          Log in
+          {isSignUp ? 'Create account' : 'Log in'}
         </button>
         {error && <p className="status-message">{error}</p>}
+        <p className="status-message">
+          {isSignUp ? (
+            <>Already have an account? <Link to="/login">Log in</Link></>
+          ) : (
+            <>New here? <Link to="/signup">Sign up</Link></>
+          )}
+        </p>
       </form>
     </main>
   )
@@ -247,18 +268,6 @@ function Footer() {
 
 function App() {
   const [likedIds, setLikedIds] = useState([])
-  const [session, setSession] = useState(null) // null = not logged in
-
-  // Check if we're already logged in, then keep listening for log in / log out
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session))
-
-    const { data } = supabase.auth.onAuthStateChange((event, newSession) => {
-      setSession(newSession)
-    })
-    // Stop listening if App is ever removed from the page
-    return () => data.subscription.unsubscribe()
-  }, [])
 
   // Log the liked list every time it changes
   useEffect(() => {
@@ -274,20 +283,31 @@ function App() {
   }
 
   return (
-    <BrowserRouter>
-      <div className="page">
-        <NavBar session={session} />
-        <Routes>
-          <Route
-            path="/"
-            element={<HomePage likedIds={likedIds} onToggleLike={toggleLike} />}
-          />
-          <Route path="/browse" element={<BrowsePage session={session} />} />
-          <Route path="/login" element={<LoginPage session={session} />} />
-        </Routes>
-        <Footer />
-      </div>
-    </BrowserRouter>
+    // AuthProvider wraps everything, so every component can use the login state
+    <AuthProvider>
+      <BrowserRouter>
+        <div className="page">
+          <NavBar />
+          <Routes>
+            <Route
+              path="/"
+              element={<HomePage likedIds={likedIds} onToggleLike={toggleLike} />}
+            />
+            <Route
+              path="/browse"
+              element={
+                <ProtectedRoute>
+                  <BrowsePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route path="/login" element={<AuthPage mode="login" />} />
+            <Route path="/signup" element={<AuthPage mode="signup" />} />
+          </Routes>
+          <Footer />
+        </div>
+      </BrowserRouter>
+    </AuthProvider>
   )
 }
 
